@@ -29,6 +29,17 @@ No painel do Firebase > **Firestore Database** > *Iniciar coleção* (ou
 | `limite` | number | `10` |
 | `aberto` | boolean | `true` |
 
+A coluna **tipo** é a parte que engana: o painel abre a lista em `string` ou
+`array`, e é preciso trocar para `number` nos dois primeiros e `boolean` no
+terceiro. Com o tipo errado as regras recusam a escrita — `"0" + 1` não é `1`
+para o Firestore — e a inscrição falha sem dizer por quê. Os nomes dos campos
+são minúsculos, sem acento, exatamente como na tabela.
+
+Enquanto o tipo estiver como `array`, o painel mostra uma linha recuada
+embaixo do campo (o primeiro item do array) e um segundo "Adicionar campo"
+indentado. Ao trocar para `number`, essa linha some e sobra um único espaço
+para o valor — é assim que você sabe que acertou.
+
 Depois disso:
 
 - **para fechar o teste antes da hora**, mude `aberto` para `false`;
