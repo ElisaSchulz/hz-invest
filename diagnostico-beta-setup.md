@@ -42,38 +42,39 @@ aviso de "vagas esgotadas".
 
 ---
 
-## Passo 2 · Liberar as regras de segurança
+## Passo 2 · Publicar as regras de segurança
 
-Firebase > **Firestore Database** > aba **Regras**.
+Sem este passo **nada funciona**: o Firestore recusa tanto gravar a
+inscrição quanto ler o contador, e a pessoa vê uma mensagem de erro.
 
-⚠️ **Não apague o que já está lá** — os cursos e o controle de compra do
-diagnóstico dependem das regras atuais. Cole só os dois blocos abaixo
-**dentro** do `match /databases/{database}/documents { … }` que já existe,
-junto dos outros `match`.
+O arquivo [`firestore.rules`](firestore.rules), na raiz do repositório, é a
+cópia oficial das regras do projeto — as suas, as dos cursos e as do teste,
+todas juntas. Abra ele, copie o conteúdo inteiro (sem os comentários do topo,
+se preferir), e cole em:
+
+Firebase > **Firestore Database** > aba **Regras** > substituir tudo >
+**Publicar**.
+
+Como o arquivo já traz as regras que existiam antes, colar tudo é seguro: os
+cursos e o controle de compra continuam valendo. Se você mexer nas regras pelo
+painel, traga a mudança de volta para o `firestore.rules`, senão as duas
+versões se separam e a do repositório vira ficção.
+
+**Para conferir se publicou certo**, o jeito mais direto é abrir
+`diagnostico-beta.html` e ver se aparece "10 vagas restantes de 10" embaixo do
+título. Esse contador só aparece quando a leitura pública funciona.
+
+Se quiser o diagnóstico exato, abra esta URL no navegador — ela lê o contador
+sem login, do mesmo jeito que a página faz (a chave no fim é a pública do
+site, a mesma que está no `auth.js`):
 
 ```
-// ── Teste fechado do Diagnóstico ────────────────────────────
-// Cada pessoa escreve e lê só a própria inscrição. Ninguém consegue
-// listar a coleção pelo site: os e-mails só aparecem para você, no
-// painel do Firebase.
-match /beta_diagnostico/{uid} {
-  allow read, create, update: if request.auth != null && request.auth.uid == uid;
-  allow delete: if false;
-}
-
-// Contador de vagas: qualquer visitante pode ler (é o "3 de 10" da
-// página), e quem está logado só pode somar 1 na contagem — nada
-// mais. O limite e o "aberto" só mudam por aqui, no painel.
-match /publico/beta_diagnostico {
-  allow read: if true;
-  allow update: if request.auth != null
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inscritos'])
-    && request.resource.data.inscritos == resource.data.inscritos + 1;
-  allow create, delete: if false;
-}
+https://firestore.googleapis.com/v1/projects/hz-invest/databases/(default)/documents/publico/beta_diagnostico?key=AIzaSyDwRn6qhFWCKf2wyMg7zxyfDb3GuaB6xtM
 ```
 
-Clique em **Publicar**. Pronto, a página está no ar.
+- devolveu os campos `inscritos`, `limite` e `aberto` → está tudo certo;
+- devolveu `PERMISSION_DENIED` → as regras não foram publicadas;
+- devolveu `NOT_FOUND` → as regras estão certas, mas falta o passo 1.
 
 ---
 
