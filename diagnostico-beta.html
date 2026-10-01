@@ -757,11 +757,37 @@
     } catch (e) {
       console.error('[HZ] Falha ao gravar a inscrição:', e);
       carregando($('btnEnviar'), false, 'Quero uma das vagas');
-      aviso('avisoForm',
-        'Não consegui gravar a sua inscrição agora. Tente de novo em alguns minutos — ' +
-        'se continuar, me escreva em elisa@hzinvest.com.br que eu anoto na mão.');
+      aviso('avisoForm', motivoDaFalha(e));
     }
   });
+
+  /**
+   * Por que a gravação falhou, em português e dizendo o que fazer.
+   *
+   * A distinção que importa é entre "o Firestore recusou" e "a rede caiu":
+   * recusa quer dizer que as regras de segurança do projeto não foram
+   * publicadas (ver diagnostico-beta-setup.md), e nesse caso nenhuma
+   * inscrição vai entrar enquanto alguém não publicar — insistir não
+   * adianta. Uma mensagem genérica aqui esconde justamente isso.
+   */
+  function motivoDaFalha(e) {
+    var codigo = (e && e.code) || '';
+    var escreva = ' Enquanto isso, me escreva em elisa@hzinvest.com.br que eu anoto a sua vaga na mão.';
+
+    if (codigo === 'permission-denied')
+      return 'A inscrição foi recusada pelo banco de dados: o site ainda não está liberado para gravar. ' +
+             'Isso é configuração nossa, não é nada que você fez errado.' + escreva +
+             ' (Se você é da HZ: faltam as regras do Firestore — diagnostico-beta-setup.md, passo 2.)';
+
+    if (codigo === 'unavailable' || codigo === 'deadline-exceeded')
+      return 'A conexão com o servidor não respondeu. Tente de novo em alguns minutos.' + escreva;
+
+    if (codigo === 'unauthenticated')
+      return 'A sua sessão expirou. Recarregue a página e entre de novo.' + escreva;
+
+    return 'Não consegui gravar a sua inscrição agora. Tente de novo em alguns minutos.' + escreva +
+           (codigo ? ' (erro: ' + codigo + ')' : '');
+  }
 
   /**
    * Grava a inscrição e, quando o contador existe, reserva a vaga no
