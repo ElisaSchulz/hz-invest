@@ -25,20 +25,22 @@ No painel do Firebase > **Firestore Database** > *Iniciar coleção* (ou
 |---|---|---|
 | ID da coleção | — | `publico` |
 | ID do documento | — | `beta_diagnostico` |
-| `inscritos` | number | `0` |
-| `limite` | number | `10` |
+| `inscritos` | int64 | `0` |
+| `limite` | int64 | `10` |
 | `aberto` | boolean | `true` |
 
-A coluna **tipo** é a parte que engana: o painel abre a lista em `string` ou
-`array`, e é preciso trocar para `number` nos dois primeiros e `boolean` no
-terceiro. Com o tipo errado as regras recusam a escrita — `"0" + 1` não é `1`
-para o Firestore — e a inscrição falha sem dizer por quê. Os nomes dos campos
-são minúsculos, sem acento, exatamente como na tabela.
+A coluna **tipo** é a parte que engana. O painel abre a lista em `string`, e
+não existe uma opção chamada "number": o Firestore separa número inteiro
+(`int64`) de número com casa decimal (`double`). `inscritos` e `limite` são
+contagens, então vão de **`int64`**.
 
-Enquanto o tipo estiver como `array`, o painel mostra uma linha recuada
-embaixo do campo (o primeiro item do array) e um segundo "Adicionar campo"
-indentado. Ao trocar para `number`, essa linha some e sobra um único espaço
-para o valor — é assim que você sabe que acertou.
+Com o tipo errado as regras recusam a escrita — `"0" + 1` não é `1` para o
+Firestore — e a inscrição falha sem dizer por quê. Os nomes dos campos são
+minúsculos, sem acento, exatamente como na tabela.
+
+Se escolher `array` por engano, o painel mostra uma linha recuada embaixo do
+campo (o primeiro item do array) e um segundo "Adicionar campo" indentado. Ao
+trocar para `int64`, essa linha some e sobra um único espaço para o valor.
 
 Depois disso:
 
