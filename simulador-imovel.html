@@ -110,6 +110,9 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
 .toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--hz-panel);color:var(--hz-panel-text);padding:.6rem 1rem;border-radius:8px;font-size:.86rem;z-index:50}
 .copybox{width:100%;min-height:10rem;font:inherit;font-size:.8rem;background:var(--hz-bg);color:var(--hz-ink);border:1px solid var(--hz-border);border-radius:8px;padding:.6rem}
 @media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:.35rem;border-radius:50%;border:1px solid currentColor;font:italic 700 10px/1 Georgia,serif;opacity:.7;cursor:help;vertical-align:1px;flex:none}
+.tip:hover,.tip:focus-visible{opacity:1}
+.tipbox{position:fixed;z-index:60;max-width:300px;background:var(--hz-panel);color:var(--hz-panel-text);font-size:.8rem;line-height:1.45;padding:.6rem .75rem;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.22);pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -287,6 +290,7 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
 
   <p class="foot">Simulação educacional para apoiar a conversa de planejamento. Taxas, seguros e parcelas reais dependem da proposta de cada banco. IR do aluguel estimado pela alíquota marginal sobre o aluguel menos taxa da imobiliária e condomínio/IPTU pagos pelo dono. A venda não considera IR sobre ganho de capital, que pode ser isento se o valor for usado em outro imóvel residencial em até 180 dias. Os dados ficam só neste navegador.</p>
   <div class="toast" id="toast" hidden></div>
+  <div class="tipbox" id="tipbox" role="tooltip" hidden></div>
 </div>
 
 <script>
@@ -359,6 +363,83 @@ const statusTxt={good:'Reserva protegida',warn:'Abaixo da meta',bad:'Falta caixa
 const chip=(cls,t)=>'<span class="chip '+cls+'">'+esc(t)+'</span>';
 const compChip=c=>!isFinite(c)?chip('na','sem renda'):c<=0.30?chip('good',P(c)):c<=0.35?chip('warn',P(c)):chip('bad',P(c));
 
+
+const TIPS=[
+ ['Valor de mercado hoje','Por quanto o apê seria vendido hoje. Anúncios costumam pedir de 5% a 10% acima do valor que de fato se fecha.'],
+ ['Saldo devedor','Quanto ainda falta pagar ao banco no financiamento atual. Aparece no extrato do financiamento ou no app do banco.'],
+ ['Prazo restante','Quantas parcelas do financiamento atual ainda faltam.'],
+ ['IPTU','Imposto municipal anual sobre o imóvel. Aqui entra o valor dividido por 12.'],
+ ['Corretagem se vender','Comissão da imobiliária ou do corretor na venda, em geral de 5% a 6% do valor de venda.'],
+ ['Aluguel de mercado','Quanto um inquilino pagaria hoje por um imóvel parecido na mesma região.'],
+ ['Taxa da imobiliária','Percentual que a imobiliária cobra sobre o aluguel recebido para administrar o contrato: achar inquilino, cobrar e repassar.'],
+ ['Manutenção','Valor guardado todo mês para pequenos reparos e para deixar o imóvel pronto entre um inquilino e outro.'],
+ ['Vacância esperada','Vacância é o tempo em que o imóvel fica sem inquilino. Nesses meses não entra aluguel e o dono paga condomínio e IPTU.'],
+ ['Alíquota de IR','Aluguel é renda tributável, paga todo mês pelo carnê-leão. A alíquota é a faixa da tabela do IR em que cai a renda de quem declara; quem já tem salário costuma ficar em 27,5%.'],
+ ['Folga guardada','Dinheiro separado no caixa para pagar parcela, condomínio e IPTU do apê atual se ele ficar alguns meses sem inquilino.'],
+ ['Preço considerado','O valor de imóvel usado como base para todas as contas e cenários.'],
+ ['Renda bruta','Renda antes dos descontos de IR e INSS. É a que os bancos usam para aprovar o financiamento.'],
+ ['Renda líquida','Renda que cai na conta depois dos descontos.'],
+ ['ITBI','Imposto sobre Transmissão de Bens Imóveis, cobrado pela prefeitura na compra. Precisa ser pago para registrar o imóvel no nome de vocês.'],
+ ['Cartório e registro','Escritura e registro do imóvel no cartório de registro de imóveis. Num financiamento, o contrato do banco costuma fazer o papel da escritura.'],
+ ['Investimentos disponíveis','Tudo o que está aplicado e pode ser resgatado, incluindo a reserva de emergência.'],
+ ['Custo de vida mensal','Quanto a família gasta por mês hoje, somando tudo.'],
+ ['Reserva de emergência','Dinheiro guardado para imprevistos, como perda de renda ou saúde. A meta é medida em meses de custo de vida.'],
+ ['Aporte mensal hoje','Quanto sobra por mês e vai para investimentos hoje.'],
+ ['Entrada (R$)','Parte do preço paga com dinheiro próprio. Os bancos costumam financiar até 80% do valor, então a entrada mínima fica perto de 20%.'],
+ ['Prazo (meses)','Número de parcelas do financiamento.'],
+ ['Taxa efetiva','Juros anuais do financiamento já com o efeito dos juros sobre juros mês a mês. Use a taxa marcada como "efetiva" na simulação do banco, não a "nominal".'],
+ ['Sistema','SAC: a parcela começa mais alta e cai todo mês, e o total de juros é menor. Price: a parcela é igual do início ao fim, e o total de juros é maior.'],
+ ['Seguros e tarifa','Seguros obrigatórios do financiamento (morte e invalidez, danos ao imóvel) e tarifa de administração, cobrados junto com a parcela.'],
+ ['Parcela que o banco informou','Opcional. Serve para conferir a conta daqui com a simulação do banco.'],
+ ['Valor financiado','Preço menos a entrada: o quanto o banco empresta. O alerta laranja aparece quando passa de 80% do preço.'],
+ ['1ª parcela','Primeira parcela calculada aqui, já com seguros e tarifa. No SAC é a mais alta de todas.'],
+ ['Última parcela','Última parcela do financiamento. No SAC ela é bem menor que a primeira; na Price é igual.'],
+ ['Diferença para a parcela do banco','Diferença entre a conta daqui e a parcela informada pelo banco. Uma diferença grande indica taxa, seguro ou correção (TR) diferentes do que foi digitado.'],
+ ['Juros totais','Soma de todos os juros pagos até o fim do prazo, sem considerar a inflação.'],
+ ['% da renda bruta','Quanto da renda bruta a 1ª parcela consome. Os bancos costumam aprovar até cerca de 30%.'],
+ ['Caixa na compra','Entrada mais impostos, cartório, mudança, reforma e móveis: o dinheiro que precisa estar disponível na compra.'],
+ ['Patrimônio no imóvel','Valor de mercado menos o saldo devedor. É a parte do apê que já é de vocês.'],
+ ['Quanto já é deles','Patrimônio no imóvel dividido pelo valor de mercado.'],
+ ['Líquido se vender hoje','O que sobra da venda depois de pagar a corretagem e quitar o financiamento. Não considera IR sobre ganho de capital.'],
+ ['Aluguel recebido','Aluguel médio por mês ao longo do ano, já descontando os meses sem inquilino.'],
+ ['Condomínio e IPTU nos meses vazios','Média por mês do condomínio e do IPTU que o dono paga quando o imóvel está sem inquilino.'],
+ ['Imposto de renda','IR estimado sobre o aluguel menos a taxa da imobiliária e o condomínio e IPTU pagos pelo dono, que podem ser deduzidos no carnê-leão.'],
+ ['Aluguel líquido','O que sobra do aluguel depois de todos os custos do dono e do imposto de renda.'],
+ ['Sobra ou falta','Aluguel líquido menos a parcela atual. Negativo: a diferença sai do orçamento da família todo mês.'],
+ ['Cobertura da parcela','Quanto da parcela o aluguel líquido paga. Com 100% ou mais, o aluguel cobre a parcela inteira.'],
+ ['Folga a guardar','Meses de folga multiplicados pela soma de parcela, condomínio e IPTU do apê atual.'],
+ ['Rendimento líquido','Quanto o apê rende por ano como aluguel, comparado ao que ele vale: aluguel líquido × 12 ÷ valor de mercado. Serve para comparar com o que o mesmo dinheiro renderia aplicado se o apê fosse vendido.'],
+ ['Impostos e cartório','ITBI mais cartório e registro, calculados sobre o preço do novo imóvel.'],
+ ['Moradia / renda líquida','Parcelas e condomínio/IPTU do novo, menos o aluguel líquido, divididos pela renda líquida. Mostra o peso real da moradia no orçamento.'],
+ ['Aporte mensal novo','Quanto sobraria para investir por mês nesse cenário. Negativo: faltaria dinheiro no mês.'],
+ ['Variação do aporte','Diferença entre o aporte mensal novo e o de hoje.'],
+ ['Caixa depois da compra','Investimentos menos o caixa da compra. Em "manter e alugar", tira também a folga; em "vender", soma o líquido da venda.'],
+ ['Meta de reserva','Meses de reserva multiplicados pelo novo custo de vida do cenário.'],
+ ['Reserva em meses','Caixa depois da compra dividido pelo novo custo de vida: quantos meses a família se mantém sem renda.'],
+ ['Situação','Reserva protegida: o caixa depois da compra cobre a meta. Abaixo da meta: cobre só parte. Falta caixa: o dinheiro não fecha a compra.'],
+ ['Nova parcela','1ª parcela do novo financiamento, com seguros.'],
+ ['Reserva','Se o caixa que sobra depois da compra cobre a meta de reserva de emergência.']
+];
+const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
+const TIPN=TIPS.map(([k,t])=>[norm(k),t]);
+function decorate(){
+  document.querySelectorAll('#sim .f label, #sim .kv > span, #sim table.t td:first-child, #sim .panel .row > span').forEach(el=>{
+    if(el.querySelector('.tip')) return; const txt=norm(el.textContent); if(!txt) return;
+    const hit=TIPN.find(([k])=>txt.startsWith(k)); if(!hit) return;
+    const i=document.createElement('span'); i.className='tip'; i.tabIndex=0; i.textContent='i'; i.dataset.tip=hit[1]; i.setAttribute('aria-label',hit[1]);
+    el.appendChild(i);
+  });
+}
+const tb=$('tipbox');
+function showTip(e){ const t=e.target.closest&&e.target.closest('.tip'); if(!t) return; tb.textContent=t.dataset.tip; tb.hidden=false;
+  const r=t.getBoundingClientRect(), w=tb.offsetWidth, h=tb.offsetHeight; let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8); let y=r.top-h-8; if(y<8) y=r.bottom+8;
+  tb.style.left=x+'px'; tb.style.top=y+'px'; }
+function hideTip(e){ if(e.target.closest&&e.target.closest('.tip')) tb.hidden=true; }
+document.addEventListener('mouseover',showTip); document.addEventListener('mouseout',hideTip);
+document.addEventListener('focusin',showTip); document.addEventListener('focusout',hideTip);
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.tip'); if(t){ e.preventDefault(); showTip(e);} else tb.hidden=true; });
+addEventListener('scroll',()=>{tb.hidden=true},{passive:true});
+
 function render(){
   const m=compute();
   set('o_equity',R(m.equity),m.equity<0); set('o_equitypct',m.valor>0?P(m.equity/m.valor,0):'—'); set('o_venda',R(m.venda),m.venda<0);
@@ -414,6 +495,7 @@ function render(){
   if(best){ $('s_best').textContent=best.b.nome; $('s_best_note').textContent=best.k+', '+best.b.sis+', '+fmt(best.b.tx,2)+'% a.a., '+fmt(best.b.n)+' meses';
     set('s_parc',R(best.b.p1)); $('s_comp').innerHTML=compChip(best.b.comp); set('s_caixa',R(best.s.caixa),best.s.caixa<0); $('s_res').innerHTML=chip(best.s.status,statusTxt[best.s.status]); set('s_aporte',R(best.s.aporte),best.s.aporte<0);
   } else { $('s_best').textContent='—'; $('s_best_note').textContent='Preencha um banco na etapa 3.'; ['s_parc','s_caixa','s_aporte'].forEach(i=>set(i,'—')); $('s_comp').textContent='—'; $('s_res').textContent='—'; }
+  decorate();
   return {m,sc};
 }
 
@@ -453,6 +535,5 @@ if(stored){ fill(stored); if(stored.cliente==='Exemplo') $('banner-exemplo').hid
 render();
 })();
 </script>
-
 </body>
 </html>
