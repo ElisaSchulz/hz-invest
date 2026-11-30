@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Simulador de troca de imóvel · HZ Invest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* página interna, usada nas reuniões de planejamento; não aparece no menu */
+  body{margin:0}
+  .sim-nav{display:flex;align-items:center;justify-content:space-between;padding:1rem max(16px,env(safe-area-inset-left,0px));max-width:1320px;margin:0 auto;border-bottom:1px solid rgba(27,27,92,0.14)}
+  .sim-nav a{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.25rem;color:#1B1B5C;text-decoration:none}
+  .sim-nav a span{color:#3E6F69}
+  .sim-nav .back{font-family:'Manrope',system-ui,sans-serif;font-size:.85rem;font-weight:500;color:rgba(21,21,63,0.68)}
+</style>
+</head>
+<body>
+<nav class="sim-nav"><a href="index.html">HZ <span>Invest</span></a><a class="back" href="ferramentas.html">Ferramentas</a></nav>
+<style>
+/* Layout: duas colunas, entradas por etapa do checklist à esquerda, resumo fixo à direita; comparação de cenários embaixo. */
+:root{
+  --hz-bg:#F6F4EE; --hz-bg-alt:#F1EEE6; --hz-surface:#FBFAF6; --hz-sunk:rgba(27,27,92,0.045);
+  --hz-ink:#1B1B5C; --hz-text:rgba(21,21,63,0.86); --hz-muted:rgba(21,21,63,0.66);
+  --hz-sage:#4F8C84; --hz-sage-deep:#3E6F69; --hz-sage-dim:rgba(79,140,132,0.12);
+  --hz-border:rgba(27,27,92,0.14); --hz-border-strong:rgba(27,27,92,0.24);
+  --hz-panel:#1B1B5C; --hz-panel-text:#F6F4EE; --hz-panel-muted:rgba(246,244,238,0.72); --hz-panel-accent:#8FC2BA;
+  --hz-bad:#9E3B3B; --hz-bad-bg:rgba(179,71,71,0.10); --hz-warn:#8A5F22; --hz-warn-bg:rgba(196,138,62,0.14); --hz-good:#2F5651; --hz-good-bg:rgba(79,140,132,0.14);
+  --hz-display:'Fraunces',Georgia,serif; --hz-body:'Manrope',system-ui,sans-serif;
+}
+.sim *,.sim *::before,.sim *::after{box-sizing:border-box}
+body{background:var(--hz-bg);color:var(--hz-text);font-family:var(--hz-body)}
+.sim{max-width:1320px;margin:0 auto;padding-block:2rem 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-size:15px;line-height:1.55}
+.sim h1,.sim h2,.sim h3{font-family:var(--hz-display);font-weight:500;color:var(--hz-ink);letter-spacing:-0.01em;line-height:1.15;margin:0;text-wrap:balance}
+.sim-head{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:flex-end;justify-content:space-between;margin-bottom:1.6rem}
+.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hz-sage-deep);font-weight:700;margin:0 0 .4rem}
+.sim-head h1{font-size:clamp(1.8rem,3.4vw,2.6rem)}
+.sim-head p{margin:.5rem 0 0;color:var(--hz-muted);max-width:60ch}
+.client-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.client-row input{min-width:0;width:15rem}
+.toolbar{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{font:inherit;font-size:.85rem;font-weight:600;border-radius:8px;padding:.55rem .9rem;cursor:pointer;border:1px solid var(--hz-border-strong);background:var(--hz-surface);color:var(--hz-ink)}
+.btn:hover{border-color:var(--hz-sage)}
+.btn.primary{background:var(--hz-sage-deep);border-color:var(--hz-sage-deep);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#12122E}
+.btn:focus-visible,.sim input:focus-visible,.sim select:focus-visible,summary:focus-visible{outline:2px solid var(--hz-sage);outline-offset:2px}
+.banner{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;background:var(--hz-warn-bg);color:var(--hz-warn);border-radius:8px;padding:.6rem .9rem;font-size:.85rem;font-weight:600;margin-bottom:1.2rem}
+.banner[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:1.6rem;align-items:start}
+.steps{display:flex;flex-direction:column;gap:1rem;min-width:0}
+details.step{background:var(--hz-surface);border:1px solid var(--hz-border);border-radius:12px}
+details.step>summary{list-style:none;cursor:pointer;display:flex;gap:.9rem;align-items:baseline;padding:1rem 1.2rem}
+details.step>summary::-webkit-details-marker{display:none}
+.num{font-family:var(--hz-display);font-size:1.5rem;color:var(--hz-sage);line-height:1;min-width:1.2ch}
+.step h2{font-size:1.2rem}
+.step .hint{font-size:.82rem;color:var(--hz-muted);margin-top:.15rem}
+.step-body{padding:0 1.2rem 1.2rem;display:flex;flex-direction:column;gap:1rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.8rem 1rem}
+.f{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.f label{font-size:.74rem;font-weight:600;color:var(--hz-muted);letter-spacing:.02em}
+.f .help{font-size:.72rem;color:var(--hz-muted)}
+.sim input,.sim select{font:inherit;font-size:.95rem;font-variant-numeric:tabular-nums;width:100%;min-width:0;background:var(--hz-bg);color:var(--hz-ink);border:1px solid var(--hz-border);border-radius:7px;padding:.5rem .65rem}
+.sim input:focus,.sim select:focus{border-color:var(--hz-sage);outline:none;box-shadow:0 0 0 3px var(--hz-sage-dim)}
+.in{position:relative;display:flex;align-items:center}
+.in .pre,.in .suf{position:absolute;font-size:.8rem;color:var(--hz-muted);pointer-events:none}
+.in .pre{left:.65rem}.in .suf{right:.65rem}
+.in.has-pre input{padding-left:2.1rem}.in.has-suf input{padding-right:2.6rem}
+.calc{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;background:var(--hz-sunk);border-radius:8px;padding:.75rem 1rem}
+.kv{display:flex;flex-direction:column;min-width:0}
+.kv span{font-size:.72rem;color:var(--hz-muted)}
+.kv b{font-variant-numeric:tabular-nums;color:var(--hz-ink);font-size:1.02rem}
+.subhead{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--hz-sage-deep);margin:.2rem 0 -.3rem}
+.tablewrap{overflow-x:auto;border:1px solid var(--hz-border);border-radius:10px}
+table.t{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:.55rem .7rem;text-align:right;white-space:nowrap;border-top:1px solid var(--hz-border)}
+table.t thead th{border-top:0;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--hz-muted);font-weight:700;background:var(--hz-sunk)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td:first-child{color:var(--hz-muted);font-size:.8rem}
+table.t.banks input,table.t.banks select{padding:.4rem .5rem;font-size:.88rem;min-width:7.5rem}
+table.t.banks td{padding:.35rem .5rem}
+table.t tr.res td{background:var(--hz-sage-dim);color:var(--hz-ink);font-weight:600}
+table.t tr.res td:first-child{color:var(--hz-ink)}
+.chip{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:.12rem .55rem;white-space:nowrap}
+.chip.good{background:var(--hz-good-bg);color:var(--hz-good)}
+.chip.warn{background:var(--hz-warn-bg);color:var(--hz-warn)}
+.chip.bad{background:var(--hz-bad-bg);color:var(--hz-bad)}
+.chip.na{background:var(--hz-sunk);color:var(--hz-muted)}
+.neg{color:var(--hz-bad)!important}
+.aside{position:sticky;top:1rem;display:flex;flex-direction:column;gap:1rem;min-width:0}
+.panel{background:var(--hz-panel);color:var(--hz-panel-text);border-radius:12px;padding:1.2rem 1.3rem;display:flex;flex-direction:column;gap:.9rem}
+.panel h3{color:var(--hz-panel-text);font-size:1.15rem}
+.panel .row{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;border-top:1px solid rgba(246,244,238,0.14);padding-top:.55rem}
+.panel .row span{font-size:.8rem;color:var(--hz-panel-muted)}
+.panel .row b{font-variant-numeric:tabular-nums;font-size:1rem;text-align:right}
+.panel .big{font-family:var(--hz-display);font-size:1.9rem;line-height:1.1}
+.panel .lbl{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--hz-panel-accent);font-weight:700}
+.panel .note{font-size:.78rem;color:var(--hz-panel-muted)}
+.panel .neg{color:#F0A3A3!important}
+.panel .chip.good{background:rgba(143,194,186,0.2);color:#BFE3DD}
+.panel .chip.warn{background:rgba(226,179,111,0.2);color:#F0CB92}
+.panel .chip.bad{background:rgba(240,163,163,0.2);color:#F6C0C0}
+.panel .chip.na{background:rgba(246,244,238,0.12);color:var(--hz-panel-muted)}
+.compare{margin-top:2rem;display:flex;flex-direction:column;gap:.8rem}
+.compare h2{font-size:1.5rem}
+.compare p{margin:0;color:var(--hz-muted);font-size:.88rem;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:.8rem;color:var(--hz-muted)}
+.foot{margin-top:2rem;font-size:.76rem;color:var(--hz-muted);max-width:90ch}
+.toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--hz-panel);color:var(--hz-panel-text);padding:.6rem 1rem;border-radius:8px;font-size:.86rem;z-index:50}
+.copybox{width:100%;min-height:10rem;font:inherit;font-size:.8rem;background:var(--hz-bg);color:var(--hz-ink);border:1px solid var(--hz-border);border-radius:8px;padding:.6rem}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="sim" id="sim">
+  <div class="sim-head">
+    <div>
+      <p class="eyebrow">HZ Invest · Planejamento</p>
+      <h1>Simulador de troca de imóvel</h1>
+      <p>Preencha durante a conversa, na ordem do checklist. Campo em branco conta como zero e os resultados se ajustam na hora.</p>
+    </div>
+    <div class="client-row">
+      <input id="cliente" type="text" placeholder="Nome do cliente" aria-label="Nome do cliente">
+      <div class="toolbar">
+        <button class="btn" id="btn-exemplo" type="button">Carregar exemplo</button>
+        <button class="btn" id="btn-limpar" type="button">Limpar tudo</button>
+        <button class="btn primary" id="btn-copiar" type="button">Copiar resumo</button>
+      </div>
+    </div>
+  </div>
+  <div class="banner" id="banner-exemplo" hidden>Valores de exemplo, não são do cliente. Clique em "Limpar tudo" antes de começar.</div>
+  <div class="banner" id="banner-limpar" hidden>Apagar todos os campos? <button class="btn" id="btn-limpar-sim" type="button">Sim, limpar</button><button class="btn" id="btn-limpar-nao" type="button">Cancelar</button></div>
+
+  <div class="grid">
+    <div class="steps">
+
+      <details class="step" open>
+        <summary><span class="num">1</span><div><h2>O apartamento atual</h2><div class="hint">Valor de mercado, financiamento e custos fixos</div></div></summary>
+        <div class="step-body">
+          <div class="fields">
+            <div class="f"><label for="a_valor">Valor de mercado hoje</label><div class="in has-pre"><span class="pre">R$</span><input id="a_valor" data-k="money" inputmode="decimal"></div><span class="help">Anúncios parecidos no prédio e no bairro</span></div>
+            <div class="f"><label for="a_saldo">Saldo devedor</label><div class="in has-pre"><span class="pre">R$</span><input id="a_saldo" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="a_parcela">Parcela atual</label><div class="in has-pre"><span class="pre">R$</span><input id="a_parcela" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="a_prazo">Prazo restante</label><div class="in has-suf"><input id="a_prazo" inputmode="numeric"><span class="suf">meses</span></div></div>
+            <div class="f"><label for="a_condo">Condomínio</label><div class="in has-pre"><span class="pre">R$</span><input id="a_condo" data-k="money" inputmode="decimal"></div><span class="help">Por mês</span></div>
+            <div class="f"><label for="a_iptu">IPTU</label><div class="in has-pre"><span class="pre">R$</span><input id="a_iptu" data-k="money" inputmode="decimal"></div><span class="help">Valor mensal (anual ÷ 12)</span></div>
+            <div class="f"><label for="a_corret">Corretagem se vender</label><div class="in has-suf"><input id="a_corret" inputmode="decimal"><span class="suf">%</span></div><span class="help">Usado só no cenário de venda</span></div>
+          </div>
+          <div class="calc">
+            <div class="kv"><span>Patrimônio no imóvel</span><b id="o_equity">—</b></div>
+            <div class="kv"><span>Quanto já é deles</span><b id="o_equitypct">—</b></div>
+            <div class="kv"><span>Líquido se vender hoje</span><b id="o_venda">—</b></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="step" open>
+        <summary><span class="num">2</span><div><h2>Aluguel do apartamento atual</h2><div class="hint">O aluguel cobre a parcela depois dos custos do proprietário?</div></div></summary>
+        <div class="step-body">
+          <div class="fields">
+            <div class="f"><label for="r_aluguel">Aluguel de mercado</label><div class="in has-pre"><span class="pre">R$</span><input id="r_aluguel" data-k="money" inputmode="decimal"></div><span class="help">Imóveis parecidos na região</span></div>
+            <div class="f"><label for="r_adm">Taxa da imobiliária</label><div class="in has-suf"><input id="r_adm" inputmode="decimal"><span class="suf">%</span></div><span class="help">Em geral de 8% a 10%</span></div>
+            <div class="f"><label for="r_manut">Manutenção</label><div class="in has-suf"><input id="r_manut" inputmode="decimal"><span class="suf">%</span></div><span class="help">% do aluguel reservado por mês</span></div>
+            <div class="f"><label for="r_vac">Vacância esperada</label><div class="in has-suf"><input id="r_vac" inputmode="decimal"><span class="suf">mês/ano</span></div><span class="help">Meses sem inquilino; condomínio e IPTU ficam com o dono</span></div>
+            <div class="f"><label for="r_ir">Alíquota de IR</label><div class="in has-suf"><input id="r_ir" inputmode="decimal"><span class="suf">%</span></div><span class="help">Carnê-leão; com outra renda, quase sempre 27,5%</span></div>
+            <div class="f"><label for="r_folga">Folga guardada</label><div class="in has-suf"><input id="r_folga" inputmode="decimal"><span class="suf">meses</span></div><span class="help">Meses de parcela + condomínio + IPTU separados no caixa</span></div>
+          </div>
+          <div class="tablewrap">
+            <table class="t" aria-label="Aluguel líquido mensal">
+              <thead><tr><th>Por mês, média do ano</th><th>R$</th></tr></thead>
+              <tbody>
+                <tr><td>Aluguel recebido, já descontada a vacância</td><td id="o_r_receb">—</td></tr>
+                <tr><td>Taxa da imobiliária</td><td id="o_r_adm">—</td></tr>
+                <tr><td>Condomínio e IPTU nos meses vazios</td><td id="o_r_vac">—</td></tr>
+                <tr><td>Manutenção</td><td id="o_r_manut">—</td></tr>
+                <tr><td>Imposto de renda</td><td id="o_r_ir">—</td></tr>
+                <tr class="res"><td>Aluguel líquido</td><td id="o_r_liq">—</td></tr>
+                <tr><td>Parcela atual</td><td id="o_r_parc">—</td></tr>
+                <tr class="res"><td>Sobra ou falta por mês</td><td id="o_r_sobra">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="calc">
+            <div class="kv"><span>Cobertura da parcela</span><b id="o_r_cob">—</b></div>
+            <div class="kv"><span>Folga a guardar</span><b id="o_r_folga">—</b></div>
+            <div class="kv"><span>Rendimento líquido sobre o valor do imóvel</span><b id="o_r_yield">—</b></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="step" open>
+        <summary><span class="num">3</span><div><h2>Simulações do novo imóvel</h2><div class="hint">Faixa de preço, renda e até três bancos</div></div></summary>
+        <div class="step-body">
+          <div class="fields">
+            <div class="f"><label for="n_preco">Preço considerado</label><div class="in has-pre"><span class="pre">R$</span><input id="n_preco" data-k="money" inputmode="decimal"></div><span class="help">Base dos cenários</span></div>
+            <div class="f"><label for="n_min">Faixa: de</label><div class="in has-pre"><span class="pre">R$</span><input id="n_min" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="n_max">Faixa: até</label><div class="in has-pre"><span class="pre">R$</span><input id="n_max" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="n_condo">Condomínio + IPTU do novo</label><div class="in has-pre"><span class="pre">R$</span><input id="n_condo" data-k="money" inputmode="decimal"></div><span class="help">Por mês</span></div>
+            <div class="f"><label for="n_bruta">Renda bruta do casal</label><div class="in has-pre"><span class="pre">R$</span><input id="n_bruta" data-k="money" inputmode="decimal"></div><span class="help">Os bancos limitam a parcela a ~30% dela</span></div>
+            <div class="f"><label for="n_liq">Renda líquida do casal</label><div class="in has-pre"><span class="pre">R$</span><input id="n_liq" data-k="money" inputmode="decimal"></div></div>
+          </div>
+          <p class="subhead">Bancos</p>
+          <div class="tablewrap">
+            <table class="t banks" aria-label="Simulações dos bancos">
+              <thead><tr><th></th><th>Banco A</th><th>Banco B</th><th>Banco C</th></tr></thead>
+              <tbody>
+                <tr><td>Nome</td><td><input id="b0_nome" type="text" placeholder="Ex.: Caixa"></td><td><input id="b1_nome" type="text" placeholder="Ex.: Itaú"></td><td><input id="b2_nome" type="text" placeholder="Ex.: Bradesco"></td></tr>
+                <tr><td>Entrada (R$)</td><td><input id="b0_entrada" data-k="money" inputmode="decimal"></td><td><input id="b1_entrada" data-k="money" inputmode="decimal"></td><td><input id="b2_entrada" data-k="money" inputmode="decimal"></td></tr>
+                <tr><td>Prazo (meses)</td><td><input id="b0_prazo" inputmode="numeric"></td><td><input id="b1_prazo" inputmode="numeric"></td><td><input id="b2_prazo" inputmode="numeric"></td></tr>
+                <tr><td>Taxa efetiva (% a.a.)</td><td><input id="b0_taxa" inputmode="decimal"></td><td><input id="b1_taxa" inputmode="decimal"></td><td><input id="b2_taxa" inputmode="decimal"></td></tr>
+                <tr><td>Sistema</td><td><select id="b0_sis"><option>SAC</option><option>Price</option></select></td><td><select id="b1_sis"><option>SAC</option><option>Price</option></select></td><td><select id="b2_sis"><option>SAC</option><option>Price</option></select></td></tr>
+                <tr><td>Seguros e tarifa (R$/mês)</td><td><input id="b0_seg" data-k="money" inputmode="decimal"></td><td><input id="b1_seg" data-k="money" inputmode="decimal"></td><td><input id="b2_seg" data-k="money" inputmode="decimal"></td></tr>
+                <tr><td>Parcela que o banco informou</td><td><input id="b0_pinf" data-k="money" inputmode="decimal"></td><td><input id="b1_pinf" data-k="money" inputmode="decimal"></td><td><input id="b2_pinf" data-k="money" inputmode="decimal"></td></tr>
+              </tbody>
+              <tbody id="bank_out"></tbody>
+            </table>
+          </div>
+          <p class="subhead">Faixa de preço, com as condições do Banco A</p>
+          <div class="tablewrap"><table class="t" aria-label="Sensibilidade ao preço"><thead><tr><th></th><th>Preço</th><th>Financiado</th><th>1ª parcela</th><th>% renda bruta</th><th>Caixa na compra</th></tr></thead><tbody id="faixa_out"></tbody></table></div>
+        </div>
+      </details>
+
+      <details class="step" open>
+        <summary><span class="num">4</span><div><h2>Custos da compra</h2><div class="hint">O dinheiro que sai além da entrada</div></div></summary>
+        <div class="step-body">
+          <div class="fields">
+            <div class="f"><label for="c_itbi">ITBI</label><div class="in has-suf"><input id="c_itbi" inputmode="decimal"><span class="suf">%</span></div><span class="help">Varia por cidade, em geral 2% a 3%</span></div>
+            <div class="f"><label for="c_cart">Cartório e registro</label><div class="in has-suf"><input id="c_cart" inputmode="decimal"><span class="suf">%</span></div><span class="help">ITBI + cartório somam 4% a 5%</span></div>
+            <div class="f"><label for="c_mud">Mudança</label><div class="in has-pre"><span class="pre">R$</span><input id="c_mud" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="c_ref">Reforma</label><div class="in has-pre"><span class="pre">R$</span><input id="c_ref" data-k="money" inputmode="decimal"></div></div>
+            <div class="f"><label for="c_mov">Móveis</label><div class="in has-pre"><span class="pre">R$</span><input id="c_mov" data-k="money" inputmode="decimal"></div></div>
+          </div>
+          <div class="calc">
+            <div class="kv"><span>Impostos e cartório</span><b id="o_c_imp">—</b></div>
+            <div class="kv"><span>Mudança, reforma e móveis</span><b id="o_c_out">—</b></div>
+            <div class="kv"><span>Total de custos</span><b id="o_c_tot">—</b></div>
+            <div class="kv"><span>Em % do preço</span><b id="o_c_pct">—</b></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="step" open>
+        <summary><span class="num">5</span><div><h2>Como fica o planejamento</h2><div class="hint">Aportes e reserva de emergência durante a transição</div></div></summary>
+        <div class="step-body">
+          <div class="fields">
+            <div class="f"><label for="p_inv">Investimentos disponíveis</label><div class="in has-pre"><span class="pre">R$</span><input id="p_inv" data-k="money" inputmode="decimal"></div><span class="help">Inclui a reserva de emergência</span></div>
+            <div class="f"><label for="p_custo">Custo de vida mensal hoje</label><div class="in has-pre"><span class="pre">R$</span><input id="p_custo" data-k="money" inputmode="decimal"></div><span class="help">Já com parcela, condomínio e IPTU atuais</span></div>
+            <div class="f"><label for="p_meses">Reserva de emergência</label><div class="in has-suf"><input id="p_meses" inputmode="decimal"><span class="suf">meses</span></div><span class="help">Meta em meses de custo de vida</span></div>
+            <div class="f"><label for="p_aporte">Aporte mensal hoje</label><div class="in has-pre"><span class="pre">R$</span><input id="p_aporte" data-k="money" inputmode="decimal"></div></div>
+          </div>
+          <div class="legend">
+            <span><b>Manter e alugar</b>: o apê atual vira renda, as duas parcelas correm juntas.</span>
+            <span><b>Vender</b>: o líquido da venda entra no caixa e a parcela antiga acaba.</span>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <aside class="aside" aria-label="Resumo">
+      <div class="panel">
+        <span class="lbl">Apê atual alugado</span>
+        <div class="big" id="s_sobra">—</div>
+        <span class="note" id="s_sobra_note">Preencha as etapas 1 e 2.</span>
+        <div class="row"><span>Aluguel líquido</span><b id="s_liq">—</b></div>
+        <div class="row"><span>Patrimônio no imóvel</span><b id="s_equity">—</b></div>
+      </div>
+      <div class="panel">
+        <span class="lbl">Melhor cenário de caixa</span>
+        <div class="big" id="s_best">—</div>
+        <span class="note" id="s_best_note">Preencha um banco na etapa 3.</span>
+        <div class="row"><span>1ª parcela nova</span><b id="s_parc">—</b></div>
+        <div class="row"><span>% da renda bruta</span><b id="s_comp">—</b></div>
+        <div class="row"><span>Caixa depois da compra</span><b id="s_caixa">—</b></div>
+        <div class="row"><span>Reserva</span><b id="s_res">—</b></div>
+        <div class="row"><span>Aporte mensal novo</span><b id="s_aporte">—</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="compare">
+    <h2>Cenários lado a lado</h2>
+    <p>Cada banco cruzado com as duas estratégias. A reserva fica protegida quando o caixa que sobra depois da compra cobre a meta de meses do novo custo de vida.</p>
+    <div class="tablewrap"><table class="t" aria-label="Comparação de cenários"><thead id="cmp_head"></thead><tbody id="cmp_body"></tbody></table></div>
+    <textarea class="copybox" id="copybox" hidden readonly aria-label="Resumo para copiar"></textarea>
+  </section>
+
+  <p class="foot">Simulação educacional para apoiar a conversa de planejamento. Taxas, seguros e parcelas reais dependem da proposta de cada banco. IR do aluguel estimado pela alíquota marginal sobre o aluguel menos taxa da imobiliária e condomínio/IPTU pagos pelo dono. A venda não considera IR sobre ganho de capital, que pode ser isento se o valor for usado em outro imóvel residencial em até 180 dias. Os dados ficam só neste navegador.</p>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='hz-sim-imovel-v1';
+const FIELDS=[...document.querySelectorAll('#sim input:not(.copybox), #sim select')].filter(e=>e.id);
+const DEFAULTS={a_corret:'6',r_adm:'8',r_manut:'5',r_vac:'1',r_ir:'27,5',r_folga:'3',c_itbi:'3',c_cart:'1,5',p_meses:'6'};
+const EXAMPLE={cliente:'Exemplo',a_valor:'650.000',a_saldo:'380.000',a_parcela:'3.900',a_prazo:'240',a_condo:'850',a_iptu:'180',a_corret:'6',
+ r_aluguel:'3.800',r_adm:'8',r_manut:'5',r_vac:'1',r_ir:'27,5',r_folga:'3',
+ n_preco:'950.000',n_min:'850.000',n_max:'1.100.000',n_condo:'1.300',n_bruta:'32.000',n_liq:'24.000',
+ b0_nome:'Caixa',b0_entrada:'190.000',b0_prazo:'420',b0_taxa:'10,99',b0_sis:'SAC',b0_seg:'180',
+ b1_nome:'Itaú',b1_entrada:'190.000',b1_prazo:'360',b1_taxa:'11,6',b1_sis:'SAC',b1_seg:'150',
+ b2_nome:'Bradesco',b2_entrada:'250.000',b2_prazo:'360',b2_taxa:'11,79',b2_sis:'Price',b2_seg:'160',
+ c_itbi:'3',c_cart:'1,5',c_mud:'5.000',c_ref:'40.000',c_mov:'30.000',
+ p_inv:'380.000',p_custo:'16.000',p_meses:'6',p_aporte:'6.000'};
+
+function parse(s){ if(s==null) return NaN; s=String(s).replace(/R\$|\s|%/g,''); if(!s) return NaN;
+  if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.'); else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,'');
+  const n=parseFloat(s); return isFinite(n)?n:NaN; }
+const v=id=>{const n=parse($(id).value);return isNaN(n)?0:n};
+const has=id=>!isNaN(parse($(id).value));
+const fmt=(n,d=0)=>isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const R=n=>isFinite(n)?(n<0?'− ':'')+'R$ '+fmt(Math.abs(n)):'—';
+const P=(n,d=1)=>isFinite(n)?fmt(n*100,d)+'%':'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function set(id,txt,neg){const e=$(id); if(!e) return; e.textContent=txt; e.classList.toggle('neg',!!neg);}
+
+function loan(F,n,taxaAA,sis){
+  if(!(F>0&&n>0)) return null; const i=Math.pow(1+taxaAA/100,1/12)-1;
+  if(sis==='Price'){ const pmt=i>0?F*i/(1-Math.pow(1+i,-n)):F/n; return {first:pmt,last:pmt,juros:pmt*n-F,i}; }
+  const a=F/n; return {first:a+F*i,last:a+a*i,juros:F*i*(n+1)/2,i};
+}
+
+function compute(){
+  const m={};
+  // 1
+  m.valor=v('a_valor'); m.saldo=v('a_saldo'); m.parc=v('a_parcela'); m.condo=v('a_condo'); m.iptu=v('a_iptu'); m.corret=v('a_corret')/100;
+  m.equity=m.valor-m.saldo; m.venda=m.valor*(1-m.corret)-m.saldo;
+  // 2
+  const al=v('r_aluguel'), vac=Math.min(12,v('r_vac'));
+  m.aluguel=al; m.receb=al*(12-vac)/12; m.adm=m.receb*v('r_adm')/100; m.vacCost=(m.condo+m.iptu)*vac/12; m.manut=al*v('r_manut')/100;
+  m.ir=Math.max(0,m.receb-m.adm-m.vacCost)*v('r_ir')/100; m.liq=m.receb-m.adm-m.vacCost-m.manut-m.ir; m.sobra=m.liq-m.parc;
+  m.folga=v('r_folga')*(m.parc+m.condo+m.iptu);
+  // 3
+  m.preco=v('n_preco'); m.condoN=v('n_condo'); m.bruta=v('n_bruta'); m.liqR=v('n_liq');
+  // 4
+  m.taxaImp=(v('c_itbi')+v('c_cart'))/100; m.outros=v('c_mud')+v('c_ref')+v('c_mov');
+  m.custos=m.preco*m.taxaImp+m.outros;
+  // 5
+  m.inv=v('p_inv'); m.custo=v('p_custo'); m.mesesRes=v('p_meses'); m.aporte=v('p_aporte');
+  m.delta=m.condoN-(m.condo+m.iptu);
+  m.banks=[0,1,2].map(k=>{
+    const nome=$('b'+k+'_nome').value.trim()||('Banco '+'ABC'[k]);
+    const filled=has('b'+k+'_entrada')||has('b'+k+'_prazo')||has('b'+k+'_taxa');
+    const ent=v('b'+k+'_entrada'), n=v('b'+k+'_prazo'), tx=v('b'+k+'_taxa'), sis=$('b'+k+'_sis').value, seg=v('b'+k+'_seg'), pinf=parse($('b'+k+'_pinf').value);
+    const F=m.preco-ent, L=loan(F,n,tx,sis); if(!filled||!L) return {nome,ok:false,ent,F};
+    const p1=L.first+seg, comp=m.bruta>0?p1/m.bruta:NaN, caixaNec=ent+m.custos;
+    const A={}, B={};
+    A.custoVida=m.custo+p1+m.delta; A.caixa=m.inv-caixaNec-m.folga; A.aporte=m.aporte-p1-m.delta+m.liq; A.meta=m.mesesRes*A.custoVida;
+    A.moradia=m.liqR>0?(m.parc+p1+m.condoN-m.liq)/m.liqR:NaN;
+    B.custoVida=m.custo-m.parc+p1+m.delta; B.caixa=m.inv+m.venda-caixaNec; B.aporte=m.aporte+m.parc-p1-m.delta; B.meta=m.mesesRes*B.custoVida;
+    B.moradia=m.liqR>0?(p1+m.condoN)/m.liqR:NaN;
+    [A,B].forEach(s=>{s.mesesCaixa=s.custoVida>0?s.caixa/s.custoVida:NaN; s.status=s.caixa<0?'bad':(s.caixa>=s.meta?'good':'warn');});
+    return {nome,ok:true,ent,F,n,tx,sis,seg,pinf,L,p1,comp,caixaNec,ltv:m.preco>0?F/m.preco:NaN,A,B};
+  });
+  return m;
+}
+const statusTxt={good:'Reserva protegida',warn:'Abaixo da meta',bad:'Falta caixa'};
+const chip=(cls,t)=>'<span class="chip '+cls+'">'+esc(t)+'</span>';
+const compChip=c=>!isFinite(c)?chip('na','sem renda'):c<=0.30?chip('good',P(c)):c<=0.35?chip('warn',P(c)):chip('bad',P(c));
+
+function render(){
+  const m=compute();
+  set('o_equity',R(m.equity),m.equity<0); set('o_equitypct',m.valor>0?P(m.equity/m.valor,0):'—'); set('o_venda',R(m.venda),m.venda<0);
+  set('o_r_receb',R(m.receb)); set('o_r_adm',R(-m.adm)); set('o_r_vac',R(-m.vacCost)); set('o_r_manut',R(-m.manut)); set('o_r_ir',R(-m.ir));
+  set('o_r_liq',R(m.liq)); set('o_r_parc',R(-m.parc)); set('o_r_sobra',R(m.sobra),m.sobra<0);
+  set('o_r_cob',m.parc>0?P(m.liq/m.parc,0):'—'); set('o_r_folga',R(m.folga)); set('o_r_yield',m.valor>0?P(m.liq*12/m.valor,2)+' a.a.':'—');
+  set('o_c_imp',R(m.preco*m.taxaImp)); set('o_c_out',R(m.outros)); set('o_c_tot',R(m.custos)); set('o_c_pct',m.preco>0?P(m.custos/m.preco):'—');
+
+  // bank outputs
+  let h='';
+  const row=(lbl,fn,cls)=>{h+='<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lbl+'</td>'+m.banks.map(b=>'<td>'+(b.ok?fn(b):'—')+'</td>').join('')+'</tr>';};
+  row('Valor financiado',b=>R(b.F)+(b.ltv>0.8?' '+chip('warn',P(b.ltv,0)):''));
+  row('1ª parcela (com seguros)',b=>R(b.p1),'res');
+  row('Última parcela',b=>R(b.L.last+b.seg));
+  row('Diferença para a parcela do banco',b=>isNaN(b.pinf)?'—':R(b.p1-b.pinf),'');
+  row('Juros totais',b=>R(b.L.juros));
+  row('% da renda bruta',b=>compChip(b.comp));
+  row('Caixa na compra (entrada + custos)',b=>R(b.caixaNec),'res');
+  $('bank_out').innerHTML=h;
+
+  // faixa
+  const b0=m.banks[0]; let fh='';
+  if(b0.ok){ [['De',v('n_min')],['Considerado',m.preco],['Até',v('n_max')]].forEach(([l,p])=>{ if(!(p>0)) return;
+      const F=p-b0.ent, L=loan(F,b0.n,b0.tx,b0.sis); const p1=L?L.first+b0.seg:NaN; const c=m.bruta>0?p1/m.bruta:NaN;
+      fh+='<tr><td>'+l+'</td><td>'+R(p)+'</td><td>'+R(F)+'</td><td>'+R(p1)+'</td><td>'+compChip(c)+'</td><td>'+R(b0.ent+p*m.taxaImp+m.outros)+'</td></tr>'; }); }
+  $('faixa_out').innerHTML=fh||'<tr><td colspan="6">Preencha o preço e as condições do Banco A.</td></tr>';
+
+  // compare
+  const ok=m.banks.filter(b=>b.ok);
+  $('cmp_head').innerHTML='<tr><th></th>'+ok.map(b=>'<th>'+esc(b.nome)+' · manter e alugar</th><th>'+esc(b.nome)+' · vender</th>').join('')+'</tr>';
+  let ch=''; const cr=(lbl,fn,cls)=>{ch+='<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lbl+'</td>'+ok.map(b=>'<td>'+fn(b,b.A,'A')+'</td><td>'+fn(b,b.B,'B')+'</td>').join('')+'</tr>';};
+  if(ok.length){
+    cr('Nova parcela',b=>R(b.p1));
+    cr('Parcela antiga',(b,s,k)=>k==='A'?R(m.parc):'quitada');
+    cr('Aluguel líquido',(b,s,k)=>k==='A'?R(m.liq):'—');
+    cr('Moradia / renda líquida',(b,s)=>isFinite(s.moradia)?P(s.moradia):'—');
+    cr('Aporte mensal novo',(b,s)=>'<span class="'+(s.aporte<0?'neg':'')+'">'+R(s.aporte)+'</span>','res');
+    cr('Variação do aporte',(b,s)=>'<span class="'+(s.aporte-m.aporte<0?'neg':'')+'">'+R(s.aporte-m.aporte)+'</span>');
+    cr('Caixa depois da compra',(b,s)=>'<span class="'+(s.caixa<0?'neg':'')+'">'+R(s.caixa)+'</span>','res');
+    cr('Meta de reserva',(b,s)=>R(s.meta));
+    cr('Reserva em meses',(b,s)=>isFinite(s.mesesCaixa)?fmt(s.mesesCaixa,1):'—');
+    cr('Situação',(b,s)=>chip(s.status,statusTxt[s.status]));
+  } else ch='<tr><td>Preencha ao menos um banco na etapa 3 para comparar.</td></tr>';
+  $('cmp_body').innerHTML=ch;
+
+  // summary
+  set('s_sobra',m.parc>0||m.aluguel>0?R(m.sobra):'—',m.sobra<0); set('s_liq',R(m.liq)); set('s_equity',R(m.equity),m.equity<0);
+  $('s_sobra_note').textContent=!(m.aluguel>0)?'Preencha as etapas 1 e 2.':m.sobra>=0?'por mês: o aluguel líquido cobre a parcela.':'por mês: o aluguel não cobre a parcela, a diferença sai do orçamento.';
+  const sc=[]; ok.forEach(b=>{sc.push({b,s:b.A,k:'manter e alugar'});sc.push({b,s:b.B,k:'vender'});});
+  const rank={good:2,warn:1,bad:0};
+  sc.sort((x,y)=>(rank[y.s.status]-rank[x.s.status])||(y.s.aporte-x.s.aporte));
+  const best=sc[0];
+  if(best){ $('s_best').textContent=best.b.nome; $('s_best_note').textContent=best.k+', '+best.b.sis+', '+fmt(best.b.tx,2)+'% a.a., '+fmt(best.b.n)+' meses';
+    set('s_parc',R(best.b.p1)); $('s_comp').innerHTML=compChip(best.b.comp); set('s_caixa',R(best.s.caixa),best.s.caixa<0); $('s_res').innerHTML=chip(best.s.status,statusTxt[best.s.status]); set('s_aporte',R(best.s.aporte),best.s.aporte<0);
+  } else { $('s_best').textContent='—'; $('s_best_note').textContent='Preencha um banco na etapa 3.'; ['s_parc','s_caixa','s_aporte'].forEach(i=>set(i,'—')); $('s_comp').textContent='—'; $('s_res').textContent='—'; }
+  return {m,sc};
+}
+
+function summary(){
+  const {m,sc}=render(); const cli=$('cliente').value.trim(); const L=[];
+  L.push('Simulação de troca de imóvel'+(cli?' · '+cli:'')+' · '+new Date().toLocaleDateString('pt-BR'));
+  L.push(''); L.push('APÊ ATUAL');
+  L.push('Valor '+R(m.valor)+' · saldo devedor '+R(m.saldo)+' · patrimônio '+R(m.equity));
+  L.push('Parcela '+R(m.parc)+' · aluguel de mercado '+R(m.aluguel)+' · aluguel líquido '+R(m.liq)+' · '+(m.sobra>=0?'sobra ':'falta ')+R(Math.abs(m.sobra))+'/mês');
+  L.push('Folga a guardar: '+R(m.folga)+' · líquido se vender: '+R(m.venda));
+  L.push(''); L.push('NOVO IMÓVEL · '+R(m.preco)+' · custos de compra '+R(m.custos));
+  m.banks.filter(b=>b.ok).forEach(b=>{L.push(b.nome+': entrada '+R(b.ent)+', '+fmt(b.n)+' meses, '+fmt(b.tx,2)+'% a.a., '+b.sis+' → 1ª parcela '+R(b.p1)+' ('+P(b.comp)+' da renda bruta)');});
+  L.push(''); L.push('CENÁRIOS');
+  sc.forEach(x=>L.push(x.b.nome+' · '+x.k+': aporte '+R(x.s.aporte)+'/mês, caixa após compra '+R(x.s.caixa)+', '+statusTxt[x.s.status].toLowerCase()));
+  return L.join('\n');
+}
+
+function save(){ try{const o={}; FIELDS.forEach(e=>o[e.id]=e.value); localStorage.setItem(KEY,JSON.stringify(o));}catch(e){} }
+function fill(o){ FIELDS.forEach(e=>{ if(e.tagName==='SELECT') e.value=o[e.id]||'SAC'; else e.value=o[e.id]!=null?o[e.id]:''; }); }
+function toast(t){const e=$('toast'); e.textContent=t; e.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>e.hidden=true,2200);}
+
+FIELDS.forEach(e=>{
+  e.addEventListener('input',()=>{ $('banner-exemplo').hidden=true; render(); save(); });
+  e.addEventListener('change',()=>{ render(); save(); });
+  if(e.dataset.k==='money') e.addEventListener('blur',()=>{ const n=parse(e.value); if(!isNaN(n)) e.value=fmt(n, n%1?2:0); save(); });
+});
+$('btn-exemplo').onclick=()=>{ fill(EXAMPLE); $('banner-exemplo').hidden=false; render(); save(); };
+$('btn-limpar').onclick=()=>{ $('banner-limpar').hidden=false; };
+$('btn-limpar-nao').onclick=()=>{ $('banner-limpar').hidden=true; };
+$('btn-limpar-sim').onclick=()=>{ fill(DEFAULTS); $('banner-limpar').hidden=true; $('banner-exemplo').hidden=true; render(); save(); toast('Campos limpos'); $('cliente').focus(); };
+$('btn-copiar').onclick=()=>{ const t=summary(); const box=$('copybox'); box.value=t;
+  const fb=()=>{ box.hidden=false; box.focus(); box.select(); toast('Selecionei o texto, é só copiar'); };
+  try{ navigator.clipboard.writeText(t).then(()=>toast('Resumo copiado'),fb); }catch(e){ fb(); } };
+
+let stored=null; try{ stored=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+if(stored){ fill(stored); if(stored.cliente==='Exemplo') $('banner-exemplo').hidden=false; } else { fill(EXAMPLE); $('banner-exemplo').hidden=false; }
+render();
+})();
+</script>
+
+</body>
+</html>
