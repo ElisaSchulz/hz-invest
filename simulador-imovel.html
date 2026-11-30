@@ -274,6 +274,7 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
             <div class="f"><label for="f_renda">Renda desejada por mês</label><div class="in has-pre"><span class="pre">R$</span><input id="f_renda" data-k="money" inputmode="decimal"></div><span class="help">Em dinheiro de hoje</span></div>
             <div class="f"><label for="f_taxa">Rentabilidade real</label><div class="in has-suf"><input id="f_taxa" inputmode="decimal"><span class="suf">% a.a.</span></div><span class="help">Acima da inflação</span></div>
             <div class="f"><label for="f_ir">Custos e IR sobre o rendimento</label><div class="in has-suf"><input id="f_ir" inputmode="decimal"><span class="suf">%</span></div><span class="help">15% aproxima o IR da renda fixa longa</span></div>
+            <div class="f"><label for="f_quando">Compra daqui a</label><div class="in has-suf"><input id="f_quando" inputmode="decimal"><span class="suf">anos</span></div><span class="help">0 se a compra for agora</span></div>
             <div class="f"><label for="f_banco">Banco usado na projeção</label><select id="f_banco"><option value="0">Banco A</option><option value="1">Banco B</option><option value="2">Banco C</option></select></div>
           </div>
           <div class="calc">
@@ -327,7 +328,7 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
 const $=id=>document.getElementById(id);
 const KEY='hz-sim-imovel-v1';
 const FIELDS=[...document.querySelectorAll('#sim input:not(.copybox), #sim select')].filter(e=>e.id);
-const DEFAULTS={f_indep:'60',f_taxa:'5',f_ir:'15',f_banco:'0',a_corret:'6',r_adm:'8',r_manut:'5',r_vac:'1',r_ir:'27,5',r_folga:'3',c_itbi:'3',c_cart:'1,5',p_meses:'6'};
+const DEFAULTS={f_quando:'0',f_indep:'60',f_taxa:'5',f_ir:'15',f_banco:'0',a_corret:'6',r_adm:'8',r_manut:'5',r_vac:'1',r_ir:'27,5',r_folga:'3',c_itbi:'3',c_cart:'1,5',p_meses:'6'};
 const EXAMPLE={cliente:'Exemplo',a_valor:'650.000',a_saldo:'380.000',a_parcela:'3.900',a_prazo:'240',a_condo:'850',a_iptu:'180',a_corret:'6',
  r_aluguel:'3.800',r_adm:'8',r_manut:'5',r_vac:'1',r_ir:'27,5',r_folga:'3',
  n_preco:'950.000',n_min:'850.000',n_max:'1.100.000',n_condo:'1.300',n_bruta:'32.000',n_liq:'24.000',
@@ -404,8 +405,9 @@ const TIPS=[
  ['Patrimônio necessário','Quanto precisa estar investido para viver só do rendimento, sem consumir o patrimônio: renda desejada ÷ rentabilidade líquida do mês.'],
  ['Rentabilidade líquida','Rentabilidade real depois dos custos e do IR. É a taxa usada na projeção.'],
  ['Prazo até a independência','Anos entre hoje e a idade para a independência.'],
- ['Patrimônio investido logo após a compra','Investimentos que sobram depois de pagar entrada e custos da compra. No cenário de vender, inclui o líquido da venda.'],
- ['Aporte no 1º mês','Quanto entra nos investimentos no primeiro mês do cenário. Negativo: o mês fecha no vermelho e o dinheiro sai do patrimônio.'],
+ ['Patrimônio investido logo após a compra','Investimentos no mês da compra, depois de pagar entrada e custos. No cenário de vender, inclui o líquido da venda, com o saldo devedor já reduzido pelas parcelas pagas até lá.'],
+ ['Aporte no mês seguinte','Quanto entra nos investimentos no mês seguinte à compra. Negativo: o mês fecha no vermelho e o dinheiro sai do patrimônio.'],
+ ['Compra daqui a','Quando a troca deve acontecer. Até lá os três cenários andam juntos; no mês da compra saem entrada e custos e, no cenário de vender, entra o líquido da venda.'],
  ['Patrimônio aos','Patrimônio investido projetado na idade para a independência, em dinheiro de hoje. Não inclui o valor dos imóveis.'],
  ['% do necessário','Quanto do patrimônio necessário o cenário alcança na idade para a independência.'],
  ['Renda que sustenta','Renda mensal que esse patrimônio paga só com o rendimento, sem diminuir.'],
@@ -497,17 +499,19 @@ function fire(m){
   const nec=renda>0&&r>0?renda/r:NaN;
   const k=+$('f_banco').value||0; let b=m.banks[k]; if(!b||!b.ok) b=m.banks.find(x=>x.ok);
   const prazoA=v('a_prazo')||Infinity;
+  const M=Math.max(0,Math.round(v('f_quando')*12));
+  const vendaM=m.valor*(1-m.corret)-m.saldo*(isFinite(prazoA)?Math.max(0,1-M/prazoA):1);
   const ok=idade>0&&indep>idade;
   const N=ok?Math.round((Math.max(100,indep)-idade)*12):0, mI=ok?Math.round((indep-idade)*12):0;
   const cen={
-    base:{nome:'Sem trocar',P0:m.inv,ap:t=>m.aporte+(t>prazoA?m.parc:0)},
-    A:{nome:'Manter e alugar',P0:b?m.inv-b.caixaNec:NaN,ap:t=>m.aporte-parcelaNoMes(b,t)-m.delta+m.liq+(t>prazoA?m.parc:0)},
-    B:{nome:'Vender',P0:b?m.inv+m.venda-b.caixaNec:NaN,ap:t=>m.aporte+m.parc-parcelaNoMes(b,t)-m.delta}
+    base:{nome:'Sem trocar',choque:0,ap:t=>m.aporte+(t>prazoA?m.parc:0)},
+    A:{nome:'Manter e alugar',choque:b?-b.caixaNec:NaN,ap:t=>t<=M?m.aporte+(t>prazoA?m.parc:0):m.aporte-parcelaNoMes(b,t-M)-m.delta+m.liq+(t>prazoA?m.parc:0)},
+    B:{nome:'Vender',choque:b?vendaM-b.caixaNec:NaN,ap:t=>t<=M?m.aporte+(t>prazoA?m.parc:0):m.aporte+m.parc-parcelaNoMes(b,t-M)-m.delta}
   };
-  Object.values(cen).forEach(c=>{ c.serie=[]; if(!ok||!isFinite(c.P0)) return; let P=c.P0; c.serie.push(P);
-    for(let t=1;t<=N;t++){ P=P*(1+r)+c.ap(t); c.serie.push(P); if(c.alc==null&&isFinite(nec)&&P>=nec) c.alc=idade+t/12; }
+  Object.values(cen).forEach(c=>{ c.serie=[]; if(!ok||!isFinite(c.choque)) return; let P=m.inv; if(M===0) P+=c.choque; c.serie.push(P); c.posCompra=M===0?P:NaN;
+    for(let t=1;t<=N;t++){ P=P*(1+r)+c.ap(t); if(t===M){ P+=c.choque; c.posCompra=P; } c.serie.push(P); if(c.alc==null&&isFinite(nec)&&P>=nec) c.alc=idade+t/12; }
     c.noAlvo=c.serie[mI]; c.renda=c.noAlvo>0?c.noAlvo*r:0; });
-  return {idade,indep,renda,r,tl,nec,b,cen,mI,ok};
+  return {idade,indep,renda,r,tl,nec,b,cen,mI,ok,M};
 }
 const idadeTxt=a=>{ if(a==null) return 'depois dos 100'; const y=Math.floor(a+1e-9), mm=Math.round((a-y)*12); return y+' anos'+(mm?' e '+mm+(mm>1?' meses':' mês'):''); };
 const RC=n=>{ if(!isFinite(n)) return '—'; const a=Math.abs(n), s=n<0?'− ':''; return a>=1e6?s+'R$ '+fmt(a/1e6,2)+' mi':a>=1e3?s+'R$ '+fmt(a/1e3,0)+' mil':s+'R$ '+fmt(a); };
@@ -528,14 +532,15 @@ function renderFire(m){
   for(let a=Math.ceil(f.idade/passo)*passo;a<=f.indep;a+=passo){ const x=X((a-f.idade)*12); g+='<text x="'+x+'" y="'+(H-10)+'" text-anchor="middle">'+a+'</text>'; }
   g+='<text x="'+(L-8)+'" y="'+(H-10)+'" text-anchor="end">idade</text>';
   if(isFinite(f.nec)){ const y=Y(f.nec); g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--hz-muted)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="'+(L+6)+'" y="'+(y-6)+'">Necessário '+esc(RC(f.nec))+'</text>'; }
+  if(f.M>0&&f.M<n){ const x=X(f.M); g+='<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--hz-border-strong)" stroke-width="1" stroke-dasharray="3 4"/><text x="'+(x+5)+'" y="'+(T+12)+'">Compra</text>'; }
   keys.forEach(k=>{ const s=f.cen[k].serie; let d=''; const st=Math.max(1,Math.floor(n/240)); for(let t=0;t<=n;t+=st) d+=(d?'L':'M')+X(t).toFixed(1)+' '+Y(s[t]).toFixed(1); d+='L'+X(n).toFixed(1)+' '+Y(s[n]).toFixed(1);
     g+='<path d="'+d+'" fill="none" stroke="'+CORES[k]+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+X(n)+'" cy="'+Y(s[n])+'" r="4" fill="'+CORES[k]+'"/>'; });
   box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+g+'</svg>';
   $('fire_legend').innerHTML=keys.map(k=>'<span><i class="sw" style="background:'+CORES[k]+'"></i>'+esc(f.cen[k].nome)+'</span>').join('')+(isFinite(f.nec)?'<span><i class="sw dash"></i>Patrimônio necessário</span>':'')+(f.b?'<span>Financiamento: '+esc(f.b.nome)+', '+esc(f.b.sis)+'</span>':'');
   const c=f.cen, col=fn=>['base','A','B'].map(k=>'<td>'+(c[k].serie.length?fn(c[k],k):'—')+'</td>').join('');
   let h='';
-  h+='<tr><td>Patrimônio investido logo após a compra</td>'+col(x=>'<span class="'+(x.P0<0?'neg':'')+'">'+R(x.P0)+'</span>')+'</tr>';
-  h+='<tr><td>Aporte no 1º mês</td>'+col(x=>'<span class="'+(x.ap(1)<0?'neg':'')+'">'+R(x.ap(1))+'</span>')+'</tr>';
+  h+='<tr><td>Patrimônio investido logo após a compra</td>'+col(x=>'<span class="'+(x.posCompra<0?'neg':'')+'">'+R(x.posCompra)+'</span>')+'</tr>';
+  h+='<tr><td>Aporte no mês seguinte à compra</td>'+col(x=>'<span class="'+(x.ap(f.M+1)<0?'neg':'')+'">'+R(x.ap(f.M+1))+'</span>')+'</tr>';
   h+='<tr class="res"><td>Patrimônio aos '+fmt(f.indep)+' anos</td>'+col(x=>'<span class="'+(x.noAlvo<0?'neg':'')+'">'+R(x.noAlvo)+'</span>')+'</tr>';
   h+='<tr><td>% do necessário</td>'+col(x=>isFinite(f.nec)?chip(x.noAlvo>=f.nec?'good':x.noAlvo>=0.8*f.nec?'warn':'bad',P(Math.max(0,x.noAlvo)/f.nec,0)):'—')+'</tr>';
   h+='<tr><td>Renda que sustenta por mês</td>'+col(x=>R(x.renda))+'</tr>';
@@ -630,6 +635,7 @@ FIELDS.forEach(e=>{
   e.addEventListener('change',()=>{ render(); save(); });
   if(e.dataset.k==='money') e.addEventListener('blur',()=>{ const n=parse(e.value); if(!isNaN(n)) e.value=fmt(n, n%1?2:0); save(); });
 });
+if(typeof CLIENTE!=='undefined'){ const bc=document.createElement('button'); bc.className='btn'; bc.type='button'; bc.textContent='Carregar '+CLIENTE.cliente; bc.onclick=()=>{ fill(Object.assign({},DEFAULTS,CLIENTE)); $('banner-exemplo').hidden=true; render(); save(); toast('Dados de '+CLIENTE.cliente+' carregados'); }; $('btn-exemplo').before(bc); }
 $('btn-exemplo').onclick=()=>{ fill(EXAMPLE); $('banner-exemplo').hidden=false; render(); save(); };
 $('btn-limpar').onclick=()=>{ $('banner-limpar').hidden=false; };
 $('btn-limpar-nao').onclick=()=>{ $('banner-limpar').hidden=true; };
