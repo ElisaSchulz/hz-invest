@@ -282,10 +282,10 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
             <div class="kv"><span>Rentabilidade líquida</span><b id="o_f_taxa">—</b></div>
             <div class="kv"><span>Prazo até a independência</span><b id="o_f_prazo">—</b></div>
           </div>
-          <div class="firechart" id="fire_chart" role="img" aria-label="Evolução do patrimônio investido nos três cenários"></div>
+          <div class="firechart" id="fire_chart" role="img" aria-label="Evolução do patrimônio investido em cada cenário"></div>
           <div class="legend" id="fire_legend"></div>
-          <div class="tablewrap"><table class="t" aria-label="Independência financeira por cenário"><thead><tr><th></th><th>Sem trocar</th><th>Manter e alugar</th><th>Vender</th></tr></thead><tbody id="fire_tab"></tbody></table></div>
-          <p class="help" style="margin:0;font-size:.76rem;color:var(--hz-muted)">Projeção em dinheiro de hoje. As parcelas entram pelo valor do contrato, sem correção, e saem do aporte enquanto durarem; quando um financiamento acaba, a parcela volta a ser aporte. O aluguel líquido entra como aporte enquanto o apê é mantido.</p>
+          <div class="tablewrap"><table class="t" aria-label="Independência financeira por cenário"><thead><tr><th></th><th>Sem trocar</th><th>Só a retirada</th><th>Manter e alugar</th><th>Vender</th></tr></thead><tbody id="fire_tab"></tbody></table></div>
+          <p class="help" style="margin:0;font-size:.76rem;color:var(--hz-muted)">Projeção em dinheiro de hoje. As parcelas entram pelo valor do contrato, sem correção, e saem do aporte enquanto durarem; quando um financiamento acaba, a parcela volta a ser aporte. O aluguel líquido entra como aporte enquanto o apê é mantido. "Só a retirada" tira a entrada e os custos dos investimentos e mantém o aporte de hoje, para isolar o efeito do saque.</p>
         </div>
       </details>
     </div>
@@ -396,6 +396,7 @@ const compChip=c=>!isFinite(c)?chip('na','sem renda'):c<=0.30?chip('good',P(c)):
 
 
 const TIPS=[
+ ['Só a retirada','Isola o efeito de tirar dos investimentos a entrada e os custos da compra, mantendo o aporte de hoje. Mostra quanto a retirada sozinha atrasa a independência, sem misturar com a parcela nova.'],
  ['Idade hoje','Idade atual do cliente. Se for um casal, use a de quem vai parar de trabalhar primeiro.'],
  ['Idade para a independência','Idade em que o cliente quer poder viver da renda do patrimônio, sem depender do trabalho.'],
  ['Renda desejada por mês','Quanto o cliente quer ter por mês na independência, em dinheiro de hoje.'],
@@ -490,7 +491,7 @@ addEventListener('scroll',()=>{tb.hidden=true},{passive:true});
 
 
 // ── independência financeira ──
-const CORES={base:'var(--hz-ink)',A:'var(--hz-sage)',B:'var(--hz-warn)'};
+const CORES={base:'var(--hz-ink)',R:'var(--hz-bad)',A:'var(--hz-sage)',B:'var(--hz-warn)'};
 function parcelaNoMes(b,m){ if(!b||!b.ok||m>b.n) return 0; const i=b.L.i;
   if(b.sis==='Price') return b.L.first+b.seg; const a=b.F/b.n; return a+(b.F-a*(m-1))*i+b.seg; }
 function fire(m){
@@ -505,6 +506,7 @@ function fire(m){
   const N=ok?Math.round((Math.max(100,indep)-idade)*12):0, mI=ok?Math.round((indep-idade)*12):0;
   const cen={
     base:{nome:'Sem trocar',choque:0,ap:t=>m.aporte+(t>prazoA?m.parc:0)},
+    R:{nome:'Só a retirada',choque:b?-b.caixaNec:NaN,ap:t=>m.aporte+(t>prazoA?m.parc:0)},
     A:{nome:'Manter e alugar',choque:b?-b.caixaNec:NaN,ap:t=>t<=M?m.aporte+(t>prazoA?m.parc:0):m.aporte-parcelaNoMes(b,t-M)-m.delta+m.liq+(t>prazoA?m.parc:0)},
     B:{nome:'Vender',choque:b?vendaM-b.caixaNec:NaN,ap:t=>t<=M?m.aporte+(t>prazoA?m.parc:0):m.aporte+m.parc-parcelaNoMes(b,t-M)-m.delta}
   };
@@ -519,7 +521,7 @@ function renderFire(m){
   ['0','1','2'].forEach(k=>{ const o=$('f_banco').querySelector('option[value="'+k+'"]'); o.textContent=m.banks[k].nome; o.disabled=!m.banks[k].ok; });
   const f=fire(m);
   set('o_f_nec',RC(f.nec)); set('o_f_taxa',isFinite(f.tl)?P(f.tl,2)+' a.a.':'—'); set('o_f_prazo',f.ok?fmt(f.indep-f.idade)+' anos':'—');
-  const box=$('fire_chart'), keys=['base','A','B'].filter(k=>f.cen[k].serie.length);
+  const box=$('fire_chart'), keys=['base','R','A','B'].filter(k=>f.cen[k].serie.length);
   if(!f.ok||!keys.length){ box.innerHTML='<p style="margin:0;font-size:.85rem;color:var(--hz-muted)">Preencha a idade hoje e a idade para a independência para ver a curva.</p>'; $('fire_legend').innerHTML=''; $('fire_tab').innerHTML=''; return f; }
   const W=820,H=300,L=64,Rr=16,T=14,B=30, n=f.mI;
   let ymin=0,ymax=isFinite(f.nec)?f.nec:0; keys.forEach(k=>f.cen[k].serie.slice(0,n+1).forEach(p=>{ if(p>ymax) ymax=p; if(p<ymin) ymin=p; }));
@@ -534,10 +536,10 @@ function renderFire(m){
   if(isFinite(f.nec)){ const y=Y(f.nec); g+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--hz-muted)" stroke-width="1.5" stroke-dasharray="5 5"/><text x="'+(L+6)+'" y="'+(y-6)+'">Necessário '+esc(RC(f.nec))+'</text>'; }
   if(f.M>0&&f.M<n){ const x=X(f.M); g+='<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--hz-border-strong)" stroke-width="1" stroke-dasharray="3 4"/><text x="'+(x+5)+'" y="'+(T+12)+'">Compra</text>'; }
   keys.forEach(k=>{ const s=f.cen[k].serie; let d=''; const st=Math.max(1,Math.floor(n/240)); for(let t=0;t<=n;t+=st) d+=(d?'L':'M')+X(t).toFixed(1)+' '+Y(s[t]).toFixed(1); d+='L'+X(n).toFixed(1)+' '+Y(s[n]).toFixed(1);
-    g+='<path d="'+d+'" fill="none" stroke="'+CORES[k]+'" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+X(n)+'" cy="'+Y(s[n])+'" r="4" fill="'+CORES[k]+'"/>'; });
+    g+='<path d="'+d+'" fill="none" stroke="'+CORES[k]+'" stroke-width="2.5" stroke-linejoin="round"'+(k==='R'?' stroke-dasharray="7 5"':'')+'/><circle cx="'+X(n)+'" cy="'+Y(s[n])+'" r="4" fill="'+CORES[k]+'"/>'; });
   box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'+g+'</svg>';
-  $('fire_legend').innerHTML=keys.map(k=>'<span><i class="sw" style="background:'+CORES[k]+'"></i>'+esc(f.cen[k].nome)+'</span>').join('')+(isFinite(f.nec)?'<span><i class="sw dash"></i>Patrimônio necessário</span>':'')+(f.b?'<span>Financiamento: '+esc(f.b.nome)+', '+esc(f.b.sis)+'</span>':'');
-  const c=f.cen, col=fn=>['base','A','B'].map(k=>'<td>'+(c[k].serie.length?fn(c[k],k):'—')+'</td>').join('');
+  $('fire_legend').innerHTML=keys.map(k=>'<span><i class="sw" style="background:'+CORES[k]+(k==='R'?';opacity:.8':'')+'"></i>'+esc(f.cen[k].nome)+'</span>').join('')+(isFinite(f.nec)?'<span><i class="sw dash"></i>Patrimônio necessário</span>':'')+(f.b?'<span>Financiamento: '+esc(f.b.nome)+', '+esc(f.b.sis)+'</span>':'');
+  const c=f.cen, col=fn=>['base','R','A','B'].map(k=>'<td>'+(c[k].serie.length?fn(c[k],k):'—')+'</td>').join('');
   let h='';
   h+='<tr><td>Patrimônio investido logo após a compra</td>'+col(x=>'<span class="'+(x.posCompra<0?'neg':'')+'">'+R(x.posCompra)+'</span>')+'</tr>';
   h+='<tr><td>Aporte no mês seguinte à compra</td>'+col(x=>'<span class="'+(x.ap(f.M+1)<0?'neg':'')+'">'+R(x.ap(f.M+1))+'</span>')+'</tr>';
@@ -622,7 +624,7 @@ function summary(){
   L.push(''); L.push('CENÁRIOS');
   sc.forEach(x=>L.push(x.b.nome+' · '+x.k+': aporte '+R(x.s.aporte)+'/mês, caixa após compra '+R(x.s.caixa)+', '+statusTxt[x.s.status].toLowerCase()));
   if(fr&&fr.ok&&isFinite(fr.nec)){ L.push(''); L.push('INDEPENDÊNCIA AOS '+fmt(fr.indep)+' · necessário '+R(fr.nec)+' para '+R(fr.renda)+'/mês');
-    ['base','A','B'].forEach(k=>{const x=fr.cen[k]; if(x.serie.length) L.push(x.nome+': '+R(x.noAlvo)+' aos '+fmt(fr.indep)+', atinge o necessário com '+idadeTxt(x.alc));}); }
+    ['base','R','A','B'].forEach(k=>{const x=fr.cen[k]; if(x.serie.length) L.push(x.nome+': '+R(x.noAlvo)+' aos '+fmt(fr.indep)+', atinge o necessário com '+idadeTxt(x.alc));}); }
   return L.join('\n');
 }
 
