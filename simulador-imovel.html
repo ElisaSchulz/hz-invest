@@ -116,6 +116,28 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
 .firechart text{font-family:var(--hz-body);font-size:11px;fill:var(--hz-muted)}
 .sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:.35rem}
 .sw.dash{background:none;border-top:2px dashed var(--hz-muted);height:0}
+.printhead{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff!important}
+  body::before{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sim-nav,.toolbar,.client-row,.banner,.zoom,.tip,.tipbox,.toast,.copybox,.sim-head p:not(.eyebrow){display:none!important}
+  .sim{padding:0;max-width:none;font-size:12px}
+  .printhead{display:block;margin:0 0 1rem;font-size:13px;color:var(--hz-muted)}
+  .grid{grid-template-columns:1fr!important;gap:1rem}
+  .aside{position:static!important;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .panel{break-inside:avoid}
+  details.step{break-inside:auto;border-color:#ccc}
+  details.step>summary{padding:.6rem .8rem}
+  .step-body{padding:0 .8rem .8rem}
+  .tablewrap,.calc,.firechart,.legend,.fields{break-inside:avoid}
+  .tablewrap{overflow:visible}
+  table.t th,table.t td{padding:.35rem .5rem;white-space:normal}
+  .sim input,.sim select{border-color:#ddd;background:#fff;padding:.3rem .5rem}
+  .compare{break-before:page}
+  .foot{font-size:10px}
+}
 .toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--hz-panel);color:var(--hz-panel-text);padding:.6rem 1rem;border-radius:8px;font-size:.86rem;z-index:50}
 .copybox{width:100%;min-height:10rem;font:inherit;font-size:.8rem;background:var(--hz-bg);color:var(--hz-ink);border:1px solid var(--hz-border);border-radius:8px;padding:.6rem}
 @media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
@@ -139,9 +161,11 @@ table.t tr.res td:first-child{color:var(--hz-ink)}
         <button class="btn" id="btn-exemplo" type="button">Carregar exemplo</button>
         <button class="btn" id="btn-limpar" type="button">Limpar tudo</button>
         <button class="btn primary" id="btn-copiar" type="button">Copiar resumo</button>
+        <button class="btn primary" id="btn-pdf" type="button">Baixar PDF</button>
       </div>
     </div>
   </div>
+  <p class="printhead" id="printhead"></p>
   <div class="banner" id="banner-exemplo" hidden>Valores de exemplo, não são do cliente. Clique em "Limpar tudo" antes de começar.</div>
   <div class="banner" id="banner-limpar" hidden>Apagar todos os campos? <button class="btn" id="btn-limpar-sim" type="button">Sim, limpar</button><button class="btn" id="btn-limpar-nao" type="button">Cancelar</button></div>
 
@@ -663,6 +687,13 @@ $('fire_chart').addEventListener('mousemove',e=>{ const svg=$('fire_chart').quer
   tb.innerHTML='<b>'+esc(idadeTxt(V.f.idade+t/12))+'</b><br>'+V.keys.map(k=>'<span style="color:'+(k==='base'?'var(--hz-panel-text)':CORES[k])+'">●</span> '+esc(V.f.cen[k].nome)+': '+esc(R(V.f.cen[k].serie[t]))).join('<br>');
   tb.hidden=false; const w=tb.offsetWidth,h=tb.offsetHeight; let px=e.clientX+14; if(px+w>innerWidth-8) px=e.clientX-w-14; let py=e.clientY-h-12; if(py<8) py=e.clientY+16; tb.style.left=px+'px'; tb.style.top=py+'px'; });
 $('fire_chart').addEventListener('mouseleave',()=>{ tb.hidden=true; const hl=$('fhover'); if(hl) hl.setAttribute('opacity','0'); });
+
+const inFrame=(()=>{ try{ return window.top!==window.self; }catch(e){ return true; } })();
+if(inFrame) $('btn-pdf').hidden=true;
+function preparePrint(){ document.querySelectorAll('#sim details.step').forEach(d=>d.open=true);
+  const cli=$('cliente').value.trim(); $('printhead').textContent='Simulação'+(cli?' de '+cli:'')+' · '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}); tb.hidden=true; }
+addEventListener('beforeprint',preparePrint);
+$('btn-pdf').onclick=()=>{ preparePrint(); const old=document.title; const cli=$('cliente').value.trim(); document.title='Simulação de troca de imóvel'+(cli?' - '+cli:''); window.print(); setTimeout(()=>document.title=old,500); };
 $('btn-exemplo').onclick=()=>{ fill(EXAMPLE); $('banner-exemplo').hidden=false; render(); save(); };
 $('btn-limpar').onclick=()=>{ $('banner-limpar').hidden=false; };
 $('btn-limpar-nao').onclick=()=>{ $('banner-limpar').hidden=true; };
